@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp main.py backend/main.py)",
+      "Bash(cp scraper.py backend/scraper.py)",
+      "Bash(cp database.py backend/database.py)",
+      "Bash(cp generator.py backend/generator.py)",
+      "Bash(cp poster.py backend/poster.py)",
+      "Bash(cp index.html frontend/index.html)",
+      "Bash(cp style.css frontend/style.css)",
+      "Bash(cp app.js frontend/app.js)",
+      "Bash(venv/bin/pip install:*)",
+      "Bash(venv/bin/python -c \"import fastapi, praw, aiosqlite, openai; print\\('OK'\\)\")",
+      "Bash(venv/bin/python -c \"from backend.main import app; print\\('Import OK'\\)\")",
+      "Bash(source venv/bin/activate)",
+      "Bash(python -c \"from backend.scraper import scrape_reddit; import asyncio; print\\(asyncio.run\\(scrape_reddit\\(\\)\\)\\)\")",
+      "Bash(python -c \":*)"
+    ]
+  }
+}

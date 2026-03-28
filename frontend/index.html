@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reddit Outreach Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">◈</span>
+    <span class="logo-text">OutreachBot</span>
+  </div>
+  <div class="nav-links">
+    <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-icon">⬡</span> Dashboard
+    </a>
+    <a class="nav-item" data-page="posts" onclick="navigate('posts')">
+      <span class="nav-icon">◎</span> Posts
+    </a>
+    <a class="nav-item" data-page="compose" onclick="navigate('compose')">
+      <span class="nav-icon">◈</span> Composer
+    </a>
+    <a class="nav-item" data-page="logs" onclick="navigate('logs')">
+      <span class="nav-icon">≡</span> Logs
+    </a>
+    <a class="nav-item" data-page="settings" onclick="navigate('settings')">
+      <span class="nav-icon">⚙</span> Paramètres
+    </a>
+  </div>
+  <div class="sidebar-status">
+    <div class="status-dot" id="authDot"></div>
+    <span id="authLabel">Vérification…</span>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-actions">
+      <span class="sim-badge" id="simBadge">● SIM</span>
+      <button class="btn btn-primary" onclick="triggerScrape()">
+        <span>⟳</span> Scraper maintenant
+      </button>
+    </div>
+  </header>
+
+  <!-- PAGES -->
+
+  <!-- ── DASHBOARD ── -->
+  <section class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-label">Posts scrapés</div>
+      </div>
+      <div class="stat-card accent">
+        <div class="stat-value" id="stat-pending">—</div>
+        <div class="stat-label">En attente</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-posted">—</div>
+        <div class="stat-label">Réponses envoyées</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-today">—</div>
+        <div class="stat-label">Aujourd'hui</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <h2>Posts prioritaires</h2>
+      <a onclick="navigate('posts')" class="link-more">Voir tous →</a>
+    </div>
+    <div class="posts-list" id="dashPosts"></div>
+
+    <div class="section-header" style="margin-top:2rem">
+      <h2>Activité (7 jours)</h2>
+    </div>
+    <div class="chart-wrap" id="chartWrap"></div>
+  </section>
+
+  <!-- ── POSTS ── -->
+  <section class="page" id="page-posts">
+    <div class="toolbar">
+      <div class="filter-tabs">
+        <button class="ftab active" onclick="filterPosts('all', this)">Tous</button>
+        <button class="ftab" onclick="filterPosts('new', this)">Nouveaux</button>
+        <button class="ftab" onclick="filterPosts('replied', this)">Répondus</button>
+      </div>
+      <input class="search-box" id="searchBox" placeholder="Rechercher…" oninput="filterSearch()">
+    </div>
+    <div class="posts-list full" id="allPosts"></div>
+  </section>
+
+  <!-- ── COMPOSE ── -->
+  <section class="page" id="page-compose">
+    <div class="compose-layout">
+      <div class="compose-left">
+        <div class="panel">
+          <div class="panel-title">Post sélectionné</div>
+          <div id="selectedPost" class="empty-state">
+            <span>Sélectionner un post depuis la liste</span>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:1rem">
+          <div class="panel-title">Générer des réponses</div>
+          <div class="gen-controls">
+            <label class="toggle-wrap">
+              <input type="checkbox" id="useAI"> Utiliser Claude AI
+            </label>
+            <button class="btn btn-primary" onclick="generateReplies()" id="genBtn" disabled>
+              ◈ Générer 3 variantes
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="compose-right">
+        <div class="panel">
+          <div class="panel-title">Variantes générées</div>
+          <div id="variantsWrap" class="empty-state">
+            <span>Les réponses apparaîtront ici</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── LOGS ── -->
+  <section class="page" id="page-logs">
+    <div class="toolbar">
+      <span class="section-label">Historique des actions</span>
+      <button class="btn btn-ghost" onclick="clearLogs()">Vider</button>
+    </div>
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr><th>Heure</th><th>Action</th><th>Cible</th><th>Résultat</th><th>Erreur</th></tr>
+        </thead>
+        <tbody id="logsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── SETTINGS ── -->
+  <section class="page" id="page-settings">
+    <div class="settings-grid">
+      <div class="panel">
+        <div class="panel-title">🔑 Reddit API</div>
+        <div class="info-box">
+          Les credentials Reddit sont configurés dans <code>config/.env</code>.
+          Créer une app sur <a href="https://www.reddit.com/prefs/apps" target="_blank">reddit.com/prefs/apps</a>.
+        </div>
+        <div class="auth-status-box" id="authStatusBox">Chargement…</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🔍 Scraping</div>
+        <label class="field-label">Mots-clés (un par ligne)</label>
+        <textarea class="field-input" id="s-keywords" rows="5"></textarea>
+        <label class="field-label">Âge max des posts (heures)</label>
+        <input class="field-input" id="s-max_age_hours" type="number" value="24">
+        <label class="field-label">Commentaires minimum</label>
+        <input class="field-input" id="s-min_comments" type="number" value="5">
+        <label class="field-label">Subreddits blacklistés (un par ligne)</label>
+        <textarea class="field-input" id="s-subreddit_blacklist" rows="3"></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">⚙️ Limites & sécurité</div>
+        <label class="field-label">Posts max / jour</label>
+        <input class="field-input" id="s-max_posts_per_day" type="number">
+        <label class="field-label">Réponses max / jour</label>
+        <input class="field-input" id="s-max_replies_per_day" type="number">
+        <label class="field-label">Délai min entre actions (s)</label>
+        <input class="field-input" id="s-min_delay" type="number">
+        <label class="field-label">Délai max entre actions (s)</label>
+        <input class="field-input" id="s-max_delay" type="number">
+        <label class="field-label">Ratio réponses avec lien (0–1)</label>
+        <input class="field-input" id="s-link_ratio" type="number" step="0.1" min="0" max="1">
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🔗 Affiliation & Mode</div>
+        <label class="field-label">Lien affilié</label>
+        <input class="field-input" id="s-affiliate_link" type="url">
+        <label class="toggle-wrap" style="margin-top:1rem">
+          <input type="checkbox" id="s-simulation_mode">
+          <span>Mode simulation (aucun post réel)</span>
+        </label>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="s-auto_schedule">
+          <span>Scraping automatique</span>
+        </label>
+        <label class="field-label">Intervalle scraping (heures)</label>
+        <input class="field-input" id="s-schedule_interval_hours" type="number">
+      </div>
+    </div>
+    <div class="settings-footer">
+      <button class="btn btn-primary" onclick="saveSettings()">💾 Sauvegarder</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL RÉPONSE -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()"></div>
+<div class="modal" id="modal">
+  <div class="modal-header">
+    <div class="modal-title" id="modalTitle">Détail du post</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
